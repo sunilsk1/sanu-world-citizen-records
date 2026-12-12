@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173b6c">
+  <title>National Census 2027 | Sanu World</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="gov-bar">
+    <div class="gov-wrap"><span>Government of Sanu World</span><span>Fictional Census Portal</span></div>
+  </div>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="seal" aria-hidden="true"><span>SW</span></span><span class="brand-copy"><strong>Sanu World</strong><small>National Census 2027</small></span></a>
+    <nav><a href="#register">Self register</a><a href="#directory">Citizen directory</a></nav>
+  </header>
+
+  <main class="container">
+    <section class="census-notice" aria-label="Census 2027 participation notice">
+      <figure class="mascot">
+        <img src="assets/mickey-steamboat-willie.jpg" alt="Mickey Mouse in the 1928 film Steamboat Willie">
+        <figcaption><a href="https://commons.wikimedia.org/wiki/File:Mickey_Mouse_-_Steamboat_Willie_(1928).jpg" target="_blank" rel="noreferrer">1928 image · U.S. public domain</a></figcaption>
+      </figure>
+      <div class="notice-copy">
+        <span class="notice-kicker">Census 2027 · National Appeal</span>
+        <h1>Make every citizen count.</h1>
+        <p>Your participation in the national census is very important. Let us all participate in this process together and make the Census 2027 a success. Once configured, this fictional demo stores records in a shared database. All profile details are publicly readable, so do not enter real personal information.</p>
+      </div>
+      <div class="notice-status"><strong>Dec 1 – Jan 31</strong><span>Fictional registration period</span></div>
+    </section>
+
+    <section class="hero">
+      <div><span class="eyebrow">OFFICIAL CITIZEN RECORDS</span><h2>Welcome to the<br><em>National Census Portal</em></h2>
+      <p>Register a fictional resident, maintain a complete public-style profile, and receive a personal census identification record.</p>
+      <a class="button primary" href="#register">＋ Begin self registration</a></div>
+      <div class="hero-art" aria-hidden="true"><div class="sun"></div><div class="document-card"><span>SW</span><strong>CENSUS 2027</strong><small>Citizen Record</small></div></div>
+    </section>
+
+    <section class="stats">
+      <article><span>📋</span><div><strong id="totalCount">0</strong><small>Citizens registered here</small></div></article>
+      <article><span>🏛️</span><div><strong>01</strong><small>Fictional census division</small></div></article>
+      <article><span>🔖</span><div><strong>QR</strong><small>A unique citizen record code</small></div></article>
+    </section>
+
+    <section class="panel" id="register">
+      <div class="section-heading"><div><span class="eyebrow">NEW CENSUS ENTRY</span><h2>Register a fictional citizen</h2><p>Use fictional details only. Fill in the information below to create a census record.</p><p class="storage-note">After Supabase setup, records are shared across devices. All profile details are public through the database and QR links.</p></div><span class="big-emoji">📝</span></div>
+      <form id="dollForm">
+        <div class="form-grid">
+          <label>First name <span class="required">*</span><input name="firstName" required maxlength="35" placeholder="e.g. Alex"></label>
+          <label>Last name <span class="required">*</span><input name="lastName" required maxlength="35" placeholder="e.g. Moon"></label>
+          <label>Nickname<input name="nickname" maxlength="35" placeholder="Preferred name"></label>
+          <label>Date of birth <input name="dob" type="date"></label>
+          <label>Age group<select name="ageGroup"><option value="">Choose one</option><option>Baby</option><option>Toddler</option><option>Little kid</option><option>Big kid</option><option>Grown-up</option><option>Ageless / Unknown</option></select></label>
+          <label>Pronouns<select name="pronouns"><option value="">Choose one</option><option>She / her</option><option>He / him</option><option>They / them</option><option>Prefer not to say</option></select></label>
+          <label>Home town<input name="hometown" maxlength="50" placeholder="Example: Starhaven"></label>
+          <label>Favorite color<input name="favoriteColor" maxlength="30" placeholder="Blue"></label>
+          <label>Favorite activity<input name="activity" maxlength="60" placeholder="Reading, sport, music..."></label>
+          <label>Citizen category<select name="dollType"><option value="">Choose one</option><option>Child</option><option>Student</option><option>Adult</option><option>Senior citizen</option><option>Other</option></select></label>
+          <label class="full">About this citizen<textarea name="about" rows="3" maxlength="300" placeholder="A short fictional profile..."></textarea></label>
+          <label class="full upload-label">Citizen photo
+            <input id="photoInput" type="file" accept="image/*">
+            <span class="upload-box"><span class="upload-icon">📸</span><strong>Choose a photo</strong><small>JPG, PNG or other image · kept in this browser</small><img id="photoPreview" alt="Photo preview" hidden></span>
+          </label>
+        </div>
+        <div class="form-actions"><p><span class="required">*</span> Required fields</p><button class="button primary" type="submit">Create census record ✨</button></div>
+      </form>
+    </section>
+
+    <section class="panel directory" id="directory">
+      <div class="section-heading"><div><span class="eyebrow">THE COMMUNITY</span><h2>Census directory</h2><p>Public fictional citizen records from the shared database appear here.</p></div><span class="big-emoji">📚</span></div>
+      <div class="directory-tools"><input id="searchInput" type="search" placeholder="🔎  Search citizens by name..."><span id="directoryCount">0 records</span></div>
+      <div id="dollGrid" class="doll-grid"></div>
+      <div id="directoryError" class="empty-state" hidden><span>⚠️</span><h3>Records unavailable</h3><p id="directoryErrorMessage"></p></div>
+      <div id="emptyState" class="empty-state"><span>🏛️</span><h3>No citizen records yet</h3><p>Be the first to add a fictional citizen to Census 2027.</p><a href="#register" class="text-link">Register the first citizen →</a></div>
+    </section>
+    <footer>National Census 2027 · Sanu World Citizen Records <span>Fictional demonstration portal — do not enter real personal data</span></footer>
+  </main>
+
+  <div class="modal-backdrop" id="recordModal" hidden>
+    <section class="record-modal" role="dialog" aria-modal="true" aria-labelledby="modalName">
+      <button class="close-button" id="closeModal" aria-label="Close">×</button>
+      <div id="modalContent"></div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
