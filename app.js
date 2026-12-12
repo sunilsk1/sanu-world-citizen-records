@@ -177,13 +177,18 @@
           ${photoMarkup(r.photo)}
           <div class="doll-info"><strong>${esc(r.firstName)} ${esc(r.lastName)}</strong>
             <small>${esc(r.dollType || "Citizen")} · ${esc(r.id)}</small>
-            <div class="card-actions"><button class="mini-button" data-view="${esc(r.id)}">View record</button><button class="mini-button" data-qr="${esc(r.id)}">QR code</button></div>
+            <div class="card-actions"><button class="mini-button" data-view="${esc(r.id)}">View record</button><button class="mini-button" data-qr="${esc(r.id)}">QR code</button><button class="mini-button" data-download-id="${esc(r.id)}">Download ID</button></div>
           </div>
         </article>`).join("");
-      grid.querySelectorAll("[data-view],[data-qr]").forEach(button => button.addEventListener("click", async () => {
-        const id = button.dataset.view || button.dataset.qr;
+      grid.querySelectorAll("[data-view],[data-qr],[data-download-id]").forEach(button => button.addEventListener("click", async () => {
+        const id = button.dataset.view || button.dataset.qr || button.dataset.downloadId;
         const record = recordCache.find(item => item.id === id);
-        if (record) openRecord(record);
+        if (!record) return;
+        if (button.dataset.downloadId) {
+          await downloadIdCard(record);
+          return;
+        }
+        openRecord(record);
       }));
     } catch (error) {
       console.error("Could not load citizen records.", error);
@@ -210,6 +215,165 @@
     return url.href;
   }
 
+  function formatIdDate(value) {
+    if (!value) return "Not provided";
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+    return Number.isNaN(date.getTime())
+      ? value
+      : new Intl.DateTimeFormat(undefined, {year:"numeric", month:"short", day:"numeric"}).format(date);
+  }
+
+  function loadImage(source) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("An image could not be loaded for the ID card."));
+      image.src = source;
+    });
+  }
+
+  function roundedPath(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.arcTo(x + width, y, x + width, y + height, radius);
+    context.arcTo(x + width, y + height, x, y + height, radius);
+    context.arcTo(x, y + height, x, y, radius);
+    context.arcTo(x, y, x + width, y, radius);
+    context.closePath();
+  }
+
+  function drawIdCard(record, photoImage, qrImage) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 760;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Your browser cannot create an ID card image.");
+
+    roundedPath(context, 0, 0, canvas.width, canvas.height, 32);
+    context.fillStyle = "#ffffff";
+    context.fill();
+    context.save();
+    roundedPath(context, 0, 0, canvas.width, canvas.height, 32);
+    context.clip();
+    const rainbow = context.createLinearGradient(0, 0, canvas.width, 0);
+    rainbow.addColorStop(0, "#ef638b");
+    rainbow.addColorStop(0.2, "#ffb64f");
+    rainbow.addColorStop(0.4, "#f0d64c");
+    rainbow.addColorStop(0.6, "#60c786");
+    rainbow.addColorStop(0.8, "#55aee7");
+    rainbow.addColorStop(1, "#8b68d3");
+    context.fillStyle = rainbow;
+    context.fillRect(0, 0, canvas.width, 18);
+    context.restore();
+
+    context.fillStyle = "#503a68";
+    context.font = "700 38px Arial, sans-serif";
+    context.fillText("SANU WORLD", 64, 86);
+    context.fillStyle = "#8b68d3";
+    context.font = "700 17px Arial, sans-serif";
+    context.fillText("CITIZEN IDENTIFICATION CARD", 64, 118);
+
+    const photoX = 64;
+    const photoY = 158;
+    const photoWidth = 280;
+    const photoHeight = 390;
+    roundedPath(context, photoX, photoY, photoWidth, photoHeight, 18);
+    context.fillStyle = "#f4e9ff";
+    context.fill();
+    if (photoImage) {
+      context.save();
+      roundedPath(context, photoX, photoY, photoWidth, photoHeight, 18);
+      context.clip();
+      const scale = Math.max(photoWidth / photoImage.width, photoHeight / photoImage.height);
+      const imageWidth = photoImage.width * scale;
+      const imageHeight = photoImage.height * scale;
+      context.drawImage(
+        photoImage,
+        photoX + (photoWidth - imageWidth) / 2,
+        photoY + (photoHeight - imageHeight) / 2,
+        imageWidth,
+        imageHeight
+      );
+      context.restore();
+    } else {
+      context.fillStyle = "#7652c9";
+      context.font = "700 20px Arial, sans-serif";
+      context.textAlign = "center";
+      context.fillText("PHOTO NOT PROVIDED", photoX + photoWidth / 2, photoY + photoHeight / 2);
+      context.textAlign = "start";
+    }
+
+    const textX = 390;
+    context.fillStyle = "#806d91";
+    context.font = "700 15px Arial, sans-serif";
+    context.fillText("FIRST AND LAST NAME", textX, 215);
+    context.fillStyle = "#39264f";
+    context.font = "700 38px Arial, sans-serif";
+    context.fillText(`${record.firstName || ""} ${record.lastName || ""}`.trim(), textX, 264, 430);
+
+    context.fillStyle = "#806d91";
+    context.font = "700 15px Arial, sans-serif";
+    context.fillText("DATE OF BIRTH", textX, 350);
+    context.fillStyle = "#39264f";
+    context.font = "600 26px Arial, sans-serif";
+    context.fillText(formatIdDate(record.dob), textX, 390, 430);
+
+    context.fillStyle = "#806d91";
+    context.font = "700 15px Arial, sans-serif";
+    context.fillText("REGISTERED", textX, 466);
+    context.fillStyle = "#39264f";
+    context.font = "600 26px Arial, sans-serif";
+    context.fillText(formatIdDate(record.createdAt), textX, 506, 430);
+
+    const qrSize = 250;
+    const qrX = 874;
+    const qrY = 204;
+    context.fillStyle = "#f4e9ff";
+    roundedPath(context, qrX - 18, qrY - 18, qrSize + 36, qrSize + 70, 18);
+    context.fill();
+    context.drawImage(qrImage, qrX, qrY, qrSize, qrSize);
+    context.fillStyle = "#624c7d";
+    context.font = "700 15px Arial, sans-serif";
+    context.textAlign = "center";
+    context.fillText("SCAN FOR FULL PROFILE", qrX + qrSize / 2, qrY + qrSize + 34);
+    context.textAlign = "start";
+
+    return canvas;
+  }
+
+  async function downloadIdCard(record) {
+    try {
+      if (!window.QRCode) throw new Error("The QR-code library could not load.");
+      const qrHost = document.createElement("div");
+      new QRCode(qrHost, {
+        text: shareUrl(record),
+        width: 256,
+        height: 256,
+        colorDark: "#17243a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      const qrCanvas = qrHost.querySelector("canvas");
+      const qrSource = qrCanvas?.toDataURL("image/png") || qrHost.querySelector("img")?.src;
+      if (!qrSource) throw new Error("The QR code is not ready yet.");
+      const [qrImage, photoImage] = await Promise.all([
+        loadImage(qrSource),
+        record.photo ? loadImage(record.photo) : Promise.resolve(null)
+      ]);
+      const card = drawIdCard(record, photoImage, qrImage);
+      const link = document.createElement("a");
+      link.href = card.toDataURL("image/png");
+      link.download = `${record.id}-ID.png`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      showToast("Citizen ID card downloaded.");
+    } catch (error) {
+      console.error("Could not create the citizen ID card.", error);
+      showToast(`Could not download ID card: ${errorMessage(error)}`);
+    }
+  }
+
   function openRecord(record) {
     const fullName = `${record.firstName || ""} ${record.lastName || ""}`.trim();
     $("modalContent").innerHTML = `
@@ -224,12 +388,13 @@
         ${detail("About this citizen",record.about,true)}
       </div>
       <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. All profile details are visible to anyone with the link; uploaded photos are stored only in this browser.</p></div></div>
-      <div class="modal-actions"><button class="button primary" id="downloadQr">Download QR code</button><button class="button secondary" id="copyLink">Copy profile link</button></div>`;
+      <div class="modal-actions"><button class="button primary" id="downloadId">Download ID</button><button class="button secondary" id="downloadQr">Download QR code</button><button class="button secondary" id="copyLink">Copy profile link</button></div>`;
     $("recordModal").hidden = false;
     $("qrcode").innerHTML = "";
     const url = shareUrl(record);
     if (window.QRCode) new QRCode($("qrcode"), {text:url,width:256,height:256,colorDark:"#17243a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
     else $("qrcode").textContent = "QR library unavailable. Check your internet connection.";
+    $("downloadId").addEventListener("click", () => downloadIdCard(record));
     $("downloadQr").addEventListener("click", () => {
       const canvas = $("qrcode").querySelector("canvas");
       const img = $("qrcode").querySelector("img");

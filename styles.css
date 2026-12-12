@@ -144,3 +144,5 @@ footer{color:#786b88}
   .seal span{width:28px;height:28px}
   .mascot figcaption{display:none}
 }
+
+.card-actions{flex-wrap:wrap}

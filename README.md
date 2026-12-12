@@ -6,14 +6,16 @@ A fictional citizen-registration demo designed for GitHub Pages. Do not enter re
 
 - `index.html` — page structure and registration form
 - `styles.css` — styling and responsive layout
-- `app.js` — registration, Supabase database access, profile display, and QR generation
-- `config.js` — Supabase project URL and public anon key (fill these in before publishing)
+- `app.js` — registration, Supabase database access, profile display, QR generation, and downloadable ID cards
+- `config.js` — this site's Supabase project URL and public publishable key
 - `supabase-schema.sql` — database table and row-level access policies
 - `assets/mickey-steamboat-willie.jpg` — 1928 Mickey Mouse image (public domain in the U.S.; sourced from Wikimedia Commons)
 
 ## Shared records and QR profiles
 
 The site uses Supabase so records can be saved from one device and viewed from another. GitHub Pages serves the site but cannot write submitted records into the repository. Each QR code contains the public page URL and a record ID; scanning it loads the saved profile from Supabase. All registration fields are public to anyone who can reach the site/API or has the QR link. Uploaded photos remain in the browser that uploaded them and are not shared.
+
+Each record includes a **Download ID** button. It saves a PNG card containing the citizen's first and last name, date of birth, registration date, available photo, and a QR code that opens the full text profile. Photos are kept locally, so the photo appears on the card only in the browser where it was uploaded; scanned profiles on other devices show the available text details.
 
 To configure Supabase:
 
