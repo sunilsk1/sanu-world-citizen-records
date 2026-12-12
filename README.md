@@ -19,7 +19,7 @@ To configure Supabase:
 
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run `supabase-schema.sql`.
-3. In `config.js`, set `supabaseUrl` and `supabaseAnonKey` using the project's API URL and publishable/anon key.
+3. `config.js` is configured for the Sanu World Supabase project. If you fork this site, replace `supabaseUrl` and `supabaseAnonKey` with your own project's API URL and publishable/anon key.
 4. Publish the site files and `assets/` folder to GitHub Pages.
 
 The Supabase anon/publishable key is intended for browser use only when row-level security is enabled. The supplied policies allow anyone to read every record and insert new records; they do not allow edits or deletes. This open demo can be spammed and is not suitable for real personal information. Never put a Supabase service-role key or GitHub token in `config.js`.

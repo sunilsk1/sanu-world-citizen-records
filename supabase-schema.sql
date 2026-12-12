@@ -1,4 +1,4 @@
-create table public.citizen_records (
+create table if not exists public.citizen_records (
   id text primary key check (id ~ '^CITIZEN-[A-Z0-9-]+$'),
   created_at timestamptz not null default now(),
   profile jsonb not null,
@@ -7,11 +7,17 @@ create table public.citizen_records (
 
 alter table public.citizen_records enable row level security;
 
+drop policy if exists "Anyone can view citizen records"
+on public.citizen_records;
+
 create policy "Anyone can view citizen records"
 on public.citizen_records
 for select
 to anon, authenticated
 using (true);
+
+drop policy if exists "Anyone can add fictional citizen records"
+on public.citizen_records;
 
 create policy "Anyone can add fictional citizen records"
 on public.citizen_records
