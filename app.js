@@ -5,6 +5,7 @@
   let cachedPhotos = null;
   let recordCache = null;
   let databaseClient = null;
+  let editingRecord = null;
   const form = $("dollForm");
 
   function getDatabase() {
@@ -113,6 +114,22 @@
     return saved;
   }
 
+  async function updateRecord(record) {
+    const {data, error} = await getDatabase()
+      .from("citizen_records")
+      .update({profile:publicRecord(record)})
+      .eq("id", record.id)
+      .select("id, profile, created_at")
+      .single();
+    if (error) throw error;
+    const saved = recordFromRow(data);
+    if (record.photo) {
+      saveLocalPhoto(saved.id, record.photo);
+      saved.photo = record.photo;
+    }
+    return saved;
+  }
+
   function showToast(message) {
     $("toast").textContent = message;
     $("toast").classList.add("show");
@@ -125,7 +142,12 @@
 
   $("photoInput").addEventListener("change", e => {
     const file = e.target.files[0];
-    if (!file) { photoData = ""; $("photoPreview").hidden = true; return; }
+    if (!file) {
+      photoData = editingRecord?.photo || "";
+      $("photoPreview").hidden = !photoData;
+      if (photoData) $("photoPreview").src = photoData;
+      return;
+    }
     if (!file.type.startsWith("image/")) { showToast("Please choose an image file."); e.target.value=""; return; }
     if (file.size > 2 * 1024 * 1024) { showToast("Please choose a photo smaller than 2 MB."); e.target.value=""; return; }
     const reader = new FileReader();
@@ -138,18 +160,53 @@
     reader.readAsDataURL(file);
   });
 
+  function resetEditor() {
+    form.reset();
+    editingRecord = null;
+    photoData = "";
+    $("photoPreview").hidden = true;
+    $("registerEyebrow").textContent = "NEW CENSUS ENTRY";
+    $("formTitle").textContent = "Register a fictional citizen";
+    $("formDescription").textContent = "Use fictional details only. Fill in the information below to create a census record.";
+    $("submitRecord").textContent = "Create census record ✨";
+    $("cancelEdit").hidden = true;
+  }
+
+  function startEditingRecord(record) {
+    editingRecord = record;
+    for (const [name, value] of Object.entries(record)) {
+      const field = form.elements.namedItem(name);
+      if (field && "value" in field) field.value = value || "";
+    }
+    photoData = record.photo || "";
+    $("photoPreview").hidden = !photoData;
+    if (photoData) $("photoPreview").src = photoData;
+    $("registerEyebrow").textContent = "UPDATE CENSUS ENTRY";
+    $("formTitle").textContent = "Edit fictional citizen";
+    $("formDescription").textContent = "Update this record. Its citizen ID and QR code will stay the same.";
+    $("submitRecord").textContent = "Save changes ✨";
+    $("cancelEdit").hidden = false;
+    $("recordModal").hidden = true;
+    location.hash = "register";
+    $("register").scrollIntoView({behavior:"smooth"});
+  }
+
+  $("cancelEdit").addEventListener("click", resetEditor);
+
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const submitButton = form.querySelector('[type="submit"]');
     submitButton.disabled = true;
     const data = Object.fromEntries(new FormData(form).entries());
-    const record = {id:makeId(), createdAt:new Date().toISOString(), ...data, photo:photoData};
     try {
-      const saved = await insertRecord(record);
+      const record = editingRecord
+        ? {...editingRecord, ...data, photo:photoData}
+        : {id:makeId(), createdAt:new Date().toISOString(), ...data, photo:photoData};
+      const saved = editingRecord
+        ? await updateRecord(record)
+        : await insertRecord(record);
       recordCache = [saved, ...(recordCache || []).filter(item => item.id !== saved.id)];
-      form.reset();
-      photoData = "";
-      $("photoPreview").hidden = true;
+      resetEditor();
       await renderDirectory();
       openRecord(saved);
       location.hash = "directory";
@@ -387,14 +444,15 @@
         ${detail("Favorite color",record.favoriteColor)}${detail("Favorite activity",record.activity)}
         ${detail("About this citizen",record.about,true)}
       </div>
-      <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. All profile details are visible to anyone with the link; uploaded photos are stored only in this browser.</p></div></div>
-      <div class="modal-actions"><button class="button primary" id="downloadId">Download ID</button><button class="button secondary" id="downloadQr">Download QR code</button><button class="button secondary" id="copyLink">Copy profile link</button></div>`;
+      <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. Anyone can view and edit its details; uploaded photos are stored only in this browser.</p></div></div>
+      <div class="modal-actions"><button class="button primary" id="downloadId">Download ID</button><button class="button secondary" id="editRecord">Edit record</button><button class="button secondary" id="downloadQr">Download QR code</button><button class="button secondary" id="copyLink">Copy profile link</button></div>`;
     $("recordModal").hidden = false;
     $("qrcode").innerHTML = "";
     const url = shareUrl(record);
     if (window.QRCode) new QRCode($("qrcode"), {text:url,width:256,height:256,colorDark:"#17243a",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
     else $("qrcode").textContent = "QR library unavailable. Check your internet connection.";
     $("downloadId").addEventListener("click", () => downloadIdCard(record));
+    $("editRecord").addEventListener("click", () => startEditingRecord(record));
     $("downloadQr").addEventListener("click", () => {
       const canvas = $("qrcode").querySelector("canvas");
       const img = $("qrcode").querySelector("img");

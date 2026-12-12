@@ -15,7 +15,7 @@ A fictional citizen-registration demo designed for GitHub Pages. Do not enter re
 
 The site uses Supabase so records can be saved from one device and viewed from another. GitHub Pages serves the site but cannot write submitted records into the repository. Each QR code contains the public page URL and a record ID; scanning it loads the saved profile from Supabase. All registration fields are public to anyone who can reach the site/API or has the QR link. Uploaded photos remain in the browser that uploaded them and are not shared.
 
-Each record includes a **Download ID** button. It saves a PNG card containing the citizen's first and last name, date of birth, registration date, available photo, and a QR code that opens the full text profile. Photos are kept locally, so the photo appears on the card only in the browser where it was uploaded; scanned profiles on other devices show the available text details.
+Each record includes **Download ID** and **Edit record** actions. The edit form updates the existing database row, preserving its citizen ID, registration date, and QR link. It saves a PNG card containing the citizen's first and last name, date of birth, registration date, available photo, and a QR code that opens the full text profile. Photos are kept locally, so the photo appears on the card only in the browser where it was uploaded; scanned profiles on other devices show the available text details.
 
 To configure Supabase:
 
@@ -24,7 +24,9 @@ To configure Supabase:
 3. `config.js` is configured for the Sanu World Supabase project. If you fork this site, replace `supabaseUrl` and `supabaseAnonKey` with your own project's API URL and publishable/anon key.
 4. Publish the site files and `assets/` folder to GitHub Pages.
 
-The Supabase anon/publishable key is intended for browser use only when row-level security is enabled. The supplied policies allow anyone to read every record and insert new records; they do not allow edits or deletes. This open demo can be spammed and is not suitable for real personal information. Never put a Supabase service-role key or GitHub token in `config.js`.
+The Supabase anon/publishable key is intended for browser use only when row-level security is enabled. The supplied policies allow anyone to read, insert, and edit every record; they do not allow deletes. This open demo can be spammed or changed by anyone, and is not suitable for real personal information. Never put a Supabase service-role key or GitHub token in `config.js`.
+
+To enable public editing on an existing Supabase project, run the updated `supabase-schema.sql` again in the Supabase SQL Editor. Editing will fail until the update policy and grant are applied.
 
 ## Publish with GitHub Pages
 

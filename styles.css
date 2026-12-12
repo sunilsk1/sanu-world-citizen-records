@@ -50,6 +50,7 @@ body{background:var(--bg)}
 .modal-actions .secondary{border:1px solid #dde5ef}
 .avatar,.profile-photo{border-radius:7px}
 .storage-note{margin:10px 0 0!important;max-width:620px;padding:10px 12px;border-left:3px solid #d6b84a;background:#f6f8fb;color:#52647a!important;font-size:11px!important;line-height:1.55}
+.form-action-buttons{display:flex;gap:8px;align-items:center}
 .qr-area #qrcode{width:256px;height:256px;min-width:256px;min-height:256px}
 .qr-area #qrcode img,.qr-area #qrcode canvas{width:256px!important;height:256px!important}
 

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173b6c">
   <title>National Census 2027 | Sanu World</title>
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="config.js?v=2" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <div class="gov-bar">
@@ -29,7 +29,7 @@
       <div class="notice-copy">
         <span class="notice-kicker">Census 2027 · National Appeal</span>
         <h1>Make every citizen count.</h1>
-        <p>Your participation in the national census is very important. Let us all participate in this process together and make the Census 2027 a success. This fictional demo stores records in a shared database. All profile details are publicly readable, so do not enter real personal information.</p>
+        <p>Your participation in the national census is very important. Let us all participate in this process together and make the Census 2027 a success. This fictional demo stores records in a shared database. All profile details are publicly readable and editable, so do not enter real personal information.</p>
       </div>
       <div class="notice-status"><strong>Dec 1 – Jan 31</strong><span>Fictional registration period</span></div>
     </section>
@@ -48,7 +48,7 @@
     </section>
 
     <section class="panel" id="register">
-      <div class="section-heading"><div><span class="eyebrow">NEW CENSUS ENTRY</span><h2>Register a fictional citizen</h2><p>Use fictional details only. Fill in the information below to create a census record.</p><p class="storage-note">Records are shared across devices. All profile details are public through the database and QR links.</p></div><span class="big-emoji">📝</span></div>
+      <div class="section-heading"><div><span class="eyebrow" id="registerEyebrow">NEW CENSUS ENTRY</span><h2 id="formTitle">Register a fictional citizen</h2><p id="formDescription">Use fictional details only. Fill in the information below to create a census record.</p><p class="storage-note">Records are shared across devices. Anyone can view or edit all profile details, so use fictional information only.</p></div><span class="big-emoji">📝</span></div>
       <form id="dollForm">
         <div class="form-grid">
           <label>First name <span class="required">*</span><input name="firstName" required maxlength="35" placeholder="e.g. Alex"></label>
@@ -67,7 +67,7 @@
             <span class="upload-box"><span class="upload-icon">📸</span><strong>Choose a photo</strong><small>JPG, PNG or other image · kept in this browser</small><img id="photoPreview" alt="Photo preview" hidden></span>
           </label>
         </div>
-        <div class="form-actions"><p><span class="required">*</span> Required fields</p><button class="button primary" type="submit">Create census record ✨</button></div>
+        <div class="form-actions"><p><span class="required">*</span> Required fields</p><div class="form-action-buttons"><button class="button secondary" type="button" id="cancelEdit" hidden>Cancel edit</button><button class="button primary" type="submit" id="submitRecord">Create census record ✨</button></div></div>
       </form>
     </section>
 
