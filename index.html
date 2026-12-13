@@ -42,7 +42,7 @@
     </section>
 
     <section class="stats">
-      <article><span>📋</span><div><strong id="totalCount">0</strong><small>Citizens registered here</small></div></article>
+      <article><span>📋</span><div><strong id="totalCount">…</strong><small>Citizens registered here</small></div></article>
       <article><span>🏛️</span><div><strong>01</strong><small>Fictional census division</small></div></article>
       <article><span>🔖</span><div><strong>QR</strong><small>A unique citizen record code</small></div></article>
     </section>
@@ -73,10 +73,10 @@
 
     <section class="panel directory" id="directory">
       <div class="section-heading"><div><span class="eyebrow">THE COMMUNITY</span><h2>Census directory</h2><p>Public fictional citizen records from the shared database appear here.</p></div><span class="big-emoji">📚</span></div>
-      <div class="directory-tools"><input id="searchInput" type="search" placeholder="🔎  Search citizens by name..."><span id="directoryCount">0 records</span></div>
+      <div class="directory-tools"><input id="searchInput" type="search" placeholder="🔎  Search citizens by name..."><span id="directoryCount" aria-live="polite">Loading records…</span></div>
       <div id="dollGrid" class="doll-grid"></div>
       <div id="directoryError" class="empty-state" hidden><span>⚠️</span><h3>Records unavailable</h3><p id="directoryErrorMessage"></p></div>
-      <div id="emptyState" class="empty-state"><span>🏛️</span><h3>No citizen records yet</h3><p>Be the first to add a fictional citizen to Census 2027.</p><a href="#register" class="text-link">Register the first citizen →</a></div>
+      <div id="emptyState" class="empty-state" hidden><span>🏛️</span><h3>No citizen records yet</h3><p>Be the first to add a fictional citizen to Census 2027.</p><a href="#register" class="text-link">Register the first citizen →</a></div>
     </section>
     <footer>National Census 2027 · Sanu World Citizen Records <span>Fictional demonstration portal — do not enter real personal data</span></footer>
   </main>

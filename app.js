@@ -222,6 +222,11 @@
     const grid = $("dollGrid");
     const errorPanel = $("directoryError");
     const query = $("searchInput").value.trim().toLowerCase();
+    if (!recordCache) {
+      $("totalCount").textContent = "…";
+      $("directoryCount").textContent = "Loading records…";
+      $("emptyState").hidden = true;
+    }
     try {
       const all = await loadRecords(refresh);
       const filtered = all.filter(r => `${r.firstName} ${r.lastName} ${r.nickname||""}`.toLowerCase().includes(query));
