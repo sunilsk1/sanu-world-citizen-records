@@ -15,7 +15,7 @@ A fictional citizen-registration demo designed for GitHub Pages. Do not enter re
 
 The site uses Supabase so records can be saved from one device and viewed from another. GitHub Pages serves the site but cannot write submitted records into the repository. Each QR code contains the public page URL and a record ID; scanning it loads the saved profile from Supabase. All registration fields and uploaded photos are public to anyone who can reach the site/API or has the QR link.
 
-Each record includes **Download ID** and **Edit record** actions. The edit form updates the existing database row, preserving its citizen ID, registration date, and QR link. It saves a PNG card containing the citizen's first and last name, date of birth, registration date, available photo, and a QR code that opens the full profile, including a shared photo when one is uploaded. Older photos saved only in a browser can be migrated by editing and saving that record from the browser where the photo is stored.
+Each record includes **Download ID** and **Edit record** actions. The edit form updates the existing database row, preserving its citizen ID, registration date, and QR link. Registration includes an optional pets field, which is saved and shown in the full profile. It saves a PNG card containing the citizen's first and last name, date of birth, registration date, available photo, and a QR code that opens the full profile, including a shared photo when one is uploaded. Older photos saved only in a browser can be migrated by editing and saving that record from the browser where the photo is stored.
 
 To configure Supabase:
 

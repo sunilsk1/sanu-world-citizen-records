@@ -514,6 +514,7 @@
         ${detail("Age group",record.ageGroup)}${detail("Pronouns",record.pronouns)}
         ${detail("Home town",record.hometown)}${detail("Citizen category",record.dollType)}
         ${detail("Favorite color",record.favoriteColor)}${detail("Favorite activity",record.activity)}
+        ${detail("Any pets?",record.pets)}
         ${detail("About this citizen",record.about,true)}
       </div>
       <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. Anyone can view and edit its details; uploaded photos are public too.</p></div></div>
