@@ -9,7 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="config.js?v=2" defer></script>
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </head>
 <body>
   <div class="gov-bar">
@@ -63,8 +63,8 @@
           <label>Citizen category<select name="dollType"><option value="">Choose one</option><option>Child</option><option>Student</option><option>Adult</option><option>Senior citizen</option><option>Other</option></select></label>
           <label class="full">About this citizen<textarea name="about" rows="3" maxlength="300" placeholder="A short fictional profile..."></textarea></label>
           <label class="full upload-label">Citizen photo
-            <input id="photoInput" type="file" accept="image/*">
-            <span class="upload-box"><span class="upload-icon">📸</span><strong>Choose a photo</strong><small>JPG, PNG or other image · kept in this browser</small><img id="photoPreview" alt="Photo preview" hidden></span>
+            <input id="photoInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+            <span class="upload-box"><span class="upload-icon">📸</span><strong>Choose a photo</strong><small>JPEG, PNG, GIF or WebP · publicly accessible</small><img id="photoPreview" alt="Photo preview" hidden></span>
           </label>
         </div>
         <div class="form-actions"><p><span class="required">*</span> Required fields</p><div class="form-action-buttons"><button class="button secondary" type="button" id="cancelEdit" hidden>Cancel edit</button><button class="button primary" type="submit" id="submitRecord">Create census record ✨</button></div></div>

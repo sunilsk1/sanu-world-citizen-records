@@ -1,5 +1,7 @@
 (() => {
   const PHOTO_STORAGE_KEY = "sanuWorldCensus.photos.v1";
+  const PHOTO_BUCKET = "sanu-world-census-2027-photos";
+  const PHOTO_EXTENSIONS = {"image/jpeg":"jpg", "image/png":"png", "image/gif":"gif", "image/webp":"webp"};
   const $ = (id) => document.getElementById(id);
   let photoData = "";
   let cachedPhotos = null;
@@ -58,25 +60,49 @@
     return photos()[id] || "";
   }
 
-  function saveLocalPhoto(id, photo) {
-    if (!photo) return;
-    try {
-      const savedPhotos = photos();
-      savedPhotos[id] = photo;
-      localStorage.setItem(PHOTO_STORAGE_KEY, JSON.stringify(savedPhotos));
-      cachedPhotos = savedPhotos;
-    } catch (error) {
-      console.error("Could not save the photo in this browser.", error);
-      showToast("Record saved, but its photo could not be saved on this device.");
-    }
+  function isValidPhotoPath(path, id) {
+    return typeof path === "string"
+      && path.startsWith(`${id}/`)
+      && /^CITIZEN-[A-Z0-9-]+\/[a-z0-9-]+\.(?:jpg|png|gif|webp)$/.test(path);
+  }
+
+  function publicPhotoUrl(path) {
+    return getDatabase().storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+  }
+
+  async function uploadPhoto(id, dataUrl) {
+    const response = await fetch(dataUrl);
+    if (!response.ok) throw new Error("The selected photo could not be prepared for upload.");
+    const blob = await response.blob();
+    const extension = PHOTO_EXTENSIONS[blob.type];
+    if (!extension) throw new Error("Please choose a JPEG, PNG, GIF, or WebP photo.");
+
+    const path = `${id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
+    const storage = getDatabase().storage.from(PHOTO_BUCKET);
+    const {error} = await storage.upload(path, blob, {
+      cacheControl: "3600",
+      contentType: blob.type,
+      upsert: false
+    });
+    if (error) throw error;
+    return {path, url:storage.getPublicUrl(path).data.publicUrl};
+  }
+
+  async function removeStoredPhoto(path) {
+    const {error} = await getDatabase().storage.from(PHOTO_BUCKET).remove([path]);
+    if (error) throw error;
   }
 
   function recordFromRow(row) {
+    const profile = {...row.profile};
+    const photoPath = isValidPhotoPath(profile.photoPath, row.id) ? profile.photoPath : "";
+    if (photoPath) profile.photoPath = photoPath;
+    else delete profile.photoPath;
     return {
-      ...row.profile,
+      ...profile,
       id: row.id,
       createdAt: row.profile.createdAt || row.created_at,
-      photo: localPhoto(row.id)
+      photo: photoPath ? publicPhotoUrl(photoPath) : localPhoto(row.id)
     };
   }
 
@@ -102,30 +128,70 @@
   }
 
   async function insertRecord(record) {
-    const {data, error} = await getDatabase()
-      .from("citizen_records")
-      .insert({id:record.id, profile:publicRecord(record)})
-      .select("id, profile, created_at")
-      .single();
-    if (error) throw error;
+    const uploadedPhoto = record.photo?.startsWith("data:image/")
+      ? await uploadPhoto(record.id, record.photo)
+      : null;
+    const recordToSave = uploadedPhoto ? {...record, photoPath:uploadedPhoto.path} : record;
+    let data;
+    try {
+      const result = await getDatabase()
+        .from("citizen_records")
+        .insert({id:record.id, profile:publicRecord(recordToSave)})
+        .select("id, profile, created_at")
+        .single();
+      if (result.error) throw result.error;
+      data = result.data;
+    } catch (error) {
+      if (uploadedPhoto) {
+        try {
+          await removeStoredPhoto(uploadedPhoto.path);
+        } catch (cleanupError) {
+          console.error("Could not remove the uploaded photo after record creation failed.", cleanupError);
+        }
+      }
+      throw error;
+    }
     const saved = recordFromRow(data);
-    saved.photo = record.photo || "";
-    saveLocalPhoto(saved.id, saved.photo);
+    if (uploadedPhoto) saved.photo = uploadedPhoto.url;
     return saved;
   }
 
   async function updateRecord(record) {
-    const {data, error} = await getDatabase()
-      .from("citizen_records")
-      .update({profile:publicRecord(record)})
-      .eq("id", record.id)
-      .select("id, profile, created_at")
-      .single();
-    if (error) throw error;
+    const uploadedPhoto = record.photo?.startsWith("data:image/")
+      ? await uploadPhoto(record.id, record.photo)
+      : null;
+    const recordToSave = uploadedPhoto ? {...record, photoPath:uploadedPhoto.path} : record;
+    let data;
+    try {
+      const result = await getDatabase()
+        .from("citizen_records")
+        .update({profile:publicRecord(recordToSave)})
+        .eq("id", record.id)
+        .select("id, profile, created_at")
+        .single();
+      if (result.error) throw result.error;
+      data = result.data;
+    } catch (error) {
+      if (uploadedPhoto) {
+        try {
+          await removeStoredPhoto(uploadedPhoto.path);
+        } catch (cleanupError) {
+          console.error("Could not remove the uploaded photo after record update failed.", cleanupError);
+        }
+      }
+      throw error;
+    }
     const saved = recordFromRow(data);
-    if (record.photo) {
-      saveLocalPhoto(saved.id, record.photo);
-      saved.photo = record.photo;
+    if (uploadedPhoto) {
+      saved.photo = uploadedPhoto.url;
+      if (isValidPhotoPath(record.photoPath, record.id)) {
+        try {
+          await removeStoredPhoto(record.photoPath);
+        } catch (error) {
+          console.error("The previous citizen photo could not be removed.", error);
+          showToast("Record updated, but the previous photo could not be removed from storage.");
+        }
+      }
     }
     return saved;
   }
@@ -137,7 +203,7 @@
   }
 
   function photoMarkup(photo, cls="avatar") {
-    return photo ? `<div class="${cls}"><img src="${photo}" alt="Citizen photo"></div>` : `<div class="${cls}">👤</div>`;
+    return photo ? `<div class="${cls}"><img src="${esc(photo)}" alt="Citizen photo"></div>` : `<div class="${cls}">👤</div>`;
   }
 
   $("photoInput").addEventListener("change", e => {
@@ -148,7 +214,7 @@
       if (photoData) $("photoPreview").src = photoData;
       return;
     }
-    if (!file.type.startsWith("image/")) { showToast("Please choose an image file."); e.target.value=""; return; }
+    if (!PHOTO_EXTENSIONS[file.type]) { showToast("Please choose a JPEG, PNG, GIF, or WebP photo."); e.target.value=""; return; }
     if (file.size > 2 * 1024 * 1024) { showToast("Please choose a photo smaller than 2 MB."); e.target.value=""; return; }
     const reader = new FileReader();
     reader.onload = () => {
@@ -290,6 +356,7 @@
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = () => reject(new Error("An image could not be loaded for the ID card."));
+      if (/^https?:\/\//i.test(source)) image.crossOrigin = "anonymous";
       image.src = source;
     });
   }
@@ -449,7 +516,7 @@
         ${detail("Favorite color",record.favoriteColor)}${detail("Favorite activity",record.activity)}
         ${detail("About this citizen",record.about,true)}
       </div>
-      <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. Anyone can view and edit its details; uploaded photos are stored only in this browser.</p></div></div>
+      <div class="qr-area"><div id="qrcode"></div><div class="qr-copy"><strong>Your citizen QR code</strong><p>Scan this code to open this public profile on any device. Anyone can view and edit its details; uploaded photos are public too.</p></div></div>
       <div class="modal-actions"><button class="button primary" id="downloadId">Download ID</button><button class="button secondary" id="editRecord">Edit record</button><button class="button secondary" id="downloadQr">Download QR code</button><button class="button secondary" id="copyLink">Copy profile link</button></div>`;
     $("recordModal").hidden = false;
     $("qrcode").innerHTML = "";
